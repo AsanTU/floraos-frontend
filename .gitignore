@@ -3,3 +3,13 @@ dist/
 .env
 .env.*
 *.local
+
+# Videos and video assets
+videos/
+*.mp4
+*.mov
+*.m4v
+*.webm
+*.mkv
+*.avi
+*.gif
