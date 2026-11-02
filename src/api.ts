@@ -1,4 +1,5 @@
-const BASE = "/api/v1";
+import { API_BASE as BASE } from "./apiBase";
+
 const TOKEN_KEY = "floraos_token";
 
 export const getToken = () => {
