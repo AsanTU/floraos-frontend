@@ -1,0 +1,34 @@
+# Render Blueprint for the FloraOS panel web UI (static site).
+# Step-by-step guide: /Users/asan/FloraOS/docs/render-deploy-guide.md (section 5).
+#
+# Verification status (checked 2026-11-02):
+#   VERIFIED against Render's docs (render.com/docs/blueprint-spec): a static site is `type: web` with
+#   `runtime: static`; buildCommand; staticPublishPath (required); envVars key/sync; `sync: false` asks for
+#   the value only at initial Blueprint creation (change it later in the dashboard).
+#   VERIFIED only from a dashboard doc page and an example repo, NOT from the spec page: the SPA rewrite
+#   `routes: - type: rewrite / source: /* / destination: /index.html` (docs: rewrites are not applied where a
+#   file exists, so /assets/*.js still load). The example repo used the older `env: static` key.
+#   UNVERIFIED: the `headers:` syntax (left commented out), `region`, `plan` ids (none written: check the
+#   dashboard), and which Node version your build gets (Render's docs give a default of Node 24; this project
+#   was built and type-checked locally with Node 18.20.8 only. If the build fails on Node, set NODE_VERSION).
+
+services:
+  - type: web
+    name: floraos-panel-web
+    runtime: static
+    buildCommand: npm ci && npm run build
+    staticPublishPath: ./dist
+    # branch: main
+    # autoDeployTrigger: commit
+    routes:
+      - type: rewrite        # client-side routing: every unknown path serves the app
+        source: /*
+        destination: /index.html
+    # headers:               # UNVERIFIED syntax: check Render's "headers" docs before enabling
+    #   - path: /*
+    #     name: X-Content-Type-Options
+    #     value: nosniff
+    envVars:
+      - key: VITE_API_BASE_URL
+        sync: false          # BUILD-time value: the API origin, e.g. https://floraos-panel-api.onrender.com
+                             # (https only; "/api/v1" is appended). Changing it requires a rebuild/redeploy.
