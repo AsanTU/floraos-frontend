@@ -9,7 +9,10 @@ interface AuthCtx {
   register: (body: Record<string, string>) => Promise<void>;
   logout: () => void;
   can: (...roles: Role[]) => boolean;
+  /** owner/manager: the only roles the API sends cost prices, unit costs and staff data to (florist/courier get null). */
+  seesCosts: boolean;
 }
+const MANAGEMENT: Role[] = ["owner", "manager"];
 const Ctx = createContext<AuthCtx>(null!);
 export const useAuth = () => useContext(Ctx);
 
@@ -31,6 +34,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         login: async (email, password) => accept(await api.post("/auth/login", { email, password })),
         register: async (body) => accept(await api.post("/auth/register", body)),
         can: (...roles) => !!me && roles.includes(me.role),
+        seesCosts: !!me && MANAGEMENT.includes(me.role),
       }}
     >
       {children}

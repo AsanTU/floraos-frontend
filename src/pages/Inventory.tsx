@@ -31,6 +31,7 @@ export default function Inventory() {
 
 function Stock({ onAction }: { onAction: (a: Action) => void }) {
   const money = useMoney();
+  const { seesCosts } = useAuth();
   const [page, setPage] = useState(1);
   const [q, setQ] = useState("");
   const [lowOnly, setLowOnly] = useState(false);
@@ -48,12 +49,12 @@ function Stock({ onAction }: { onAction: (a: Action) => void }) {
         <ErrorBox msg={error} />
         {loading && !data ? <Spinner /> : data && data.items.length === 0 ? <Empty title="Товаров нет" hint="Добавьте первый товар кнопкой «+ Товар»." /> : (
           <div className="tablewrap"><table>
-            <thead><tr><th>Товар</th><th className="right">Остаток</th><th className="right">Минимум</th><th className="right">Себестоимость</th><th className="right">Цена</th><th /></tr></thead>
+            <thead><tr><th>Товар</th><th className="right">Остаток</th><th className="right">Минимум</th>{seesCosts && <th className="right">Себестоимость</th>}<th className="right">Цена</th><th /></tr></thead>
             <tbody>{data?.items.map((p) => (
               <tr key={p.id}>
                 <td>{p.name} {p.low_stock && <span className="badge b-warn">Мало</span>}</td>
                 <td className="right mono">{qty(p.stock_qty)} {p.unit}</td><td className="right mono muted">{qty(p.min_qty)}</td>
-                <td className="right mono">{money(p.cost_price)}</td><td className="right mono">{money(p.sale_price)}</td>
+                {seesCosts && <td className="right mono">{money(p.cost_price)}</td>}<td className="right mono">{money(p.sale_price)}</td>
                 <td className="right"><span className="row" style={{ justifyContent: "flex-end", gap: 6 }}>
                   <button className="btn sm auto" onClick={() => onAction({ kind: "arrival", p })}>Приход</button>
                   <button className="btn sm danger auto" onClick={() => onAction({ kind: "writeoff", p })}>Списать</button>
@@ -70,6 +71,7 @@ function Stock({ onAction }: { onAction: (a: Action) => void }) {
 
 function Moves() {
   const money = useMoney();
+  const { seesCosts } = useAuth();
   const [page, setPage] = useState(1);
   const { data, loading, error } = useQuery<Page<Movement>>("/stock-movements", { page, page_size: 25 });
   return (
@@ -78,12 +80,12 @@ function Moves() {
         <ErrorBox msg={error} />
         {loading && !data ? <Spinner /> : data && data.items.length === 0 ? <Empty title="Движений пока нет" /> : (
           <div className="tablewrap"><table>
-            <thead><tr><th>Дата</th><th>Товар</th><th>Тип</th><th className="right">Изменение</th><th className="right">Остаток после</th><th className="right">Цена за ед.</th><th>Комментарий</th></tr></thead>
+            <thead><tr><th>Дата</th><th>Товар</th><th>Тип</th><th className="right">Изменение</th><th className="right">Остаток после</th>{seesCosts && <th className="right">Цена за ед.</th>}<th>Комментарий</th></tr></thead>
             <tbody>{data?.items.map((m) => (
               <tr key={m.id}>
                 <td className="muted">{dt(m.created_at)}</td><td>{m.product_name}</td><td>{MOVE_LABEL[m.type] ?? m.type}</td>
                 <td className={`right mono ${num(m.qty_delta) < 0 ? "neg" : "pos"}`}>{num(m.qty_delta) > 0 ? "+" : ""}{qty(m.qty_delta)}</td>
-                <td className="right mono">{qty(m.qty_after)}</td><td className="right mono">{money(m.unit_cost)}</td><td className="muted">{m.note}</td>
+                <td className="right mono">{qty(m.qty_after)}</td>{seesCosts && <td className="right mono">{money(m.unit_cost)}</td>}<td className="muted">{m.note}</td>
               </tr>
             ))}</tbody>
           </table></div>

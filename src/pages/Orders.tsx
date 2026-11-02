@@ -2,7 +2,7 @@ import { useState } from "react";
 import { api } from "../api";
 import { useAuth } from "../auth";
 import { useDebounced, useQuery } from "../hooks";
-import type { Order, OrderRow, OrderStatus, Page, Product, User } from "../types";
+import type { Order, OrderRow, OrderStatus, Page, Product, StaffMember } from "../types";
 import {
   Confirm, Empty, ErrorBox, Field, METHOD_LABEL, Modal, NEXT_STATUS, num, Pager, Spinner, StatusBadge, STATUS_LABEL, dt, qty, useMoney, useSubmit,
 } from "../ui";
@@ -68,17 +68,20 @@ export default function Orders() {
   );
 }
 
+/** Florist/courier pick-lists. Uses /staff/directory (id, name, role of active people) for every role that can create
+ * orders: /staff is owner/manager only and carries emails and commissions the form does not need. A failed load leaves
+ * the lists empty; the form still works without an assignee. */
 function useStaff() {
   const { can } = useAuth();
-  const { data } = useQuery<User[]>(can("owner", "manager", "florist") ? "/staff" : null);
-  return (role: string) => (data ?? []).filter((u) => u.role === role && u.is_active);
+  const { data, error } = useQuery<StaffMember[]>(can("owner", "manager", "florist") ? "/staff/directory" : null);
+  return { staff: (role: string) => (data ?? []).filter((u) => u.role === role), error };
 }
 
 interface Line { product_id: string; name: string; qty: string; unit_price: string }
 
 function CreateOrder({ onClose, onDone }: { onClose: () => void; onDone: (id: number) => void }) {
   const money = useMoney();
-  const staff = useStaff();
+  const { staff, error: staffError } = useStaff();
   const { data: products } = useQuery<Page<Product>>("/products", { page_size: 200 });
   const [f, setF] = useState({ customer_name: "", customer_phone: "", delivery_address: "", delivery_at: "", delivery_fee: "0", discount: "0", notes: "", florist_id: "", courier_id: "" });
   const [lines, setLines] = useState<Line[]>([{ product_id: "", name: "", qty: "1", unit_price: "" }]);
@@ -135,6 +138,7 @@ function CreateOrder({ onClose, onDone }: { onClose: () => void; onDone: (id: nu
           <Field label="Флорист"><select value={f.florist_id} onChange={set("florist_id")}><option value="">—</option>{staff("florist").map((u) => <option key={u.id} value={u.id}>{u.full_name}</option>)}</select></Field>
           <Field label="Курьер"><select value={f.courier_id} onChange={set("courier_id")}><option value="">—</option>{staff("courier").map((u) => <option key={u.id} value={u.id}>{u.full_name}</option>)}</select></Field>
         </div>
+        {staffError && <p className="muted" role="status" style={{ fontSize: 12.5 }}>Список сотрудников не загрузился ({staffError}). Заказ можно создать без флориста и курьера.</p>}
         <Field label="Комментарий"><textarea rows={2} value={f.notes} onChange={set("notes")} /></Field>
         <div className="actions" style={{ alignItems: "center" }}>
           <b style={{ marginRight: "auto", fontSize: 16 }}>Итого: {money(total)}</b>
