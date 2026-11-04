@@ -56,7 +56,8 @@ function Stock({ onAction }: { onAction: (a: Action) => void }) {
                 <td className="right mono">{qty(p.stock_qty)} {p.unit}</td><td className="right mono muted">{qty(p.min_qty)}</td>
                 {seesCosts && <td className="right mono">{money(p.cost_price)}</td>}<td className="right mono">{money(p.sale_price)}</td>
                 <td className="right"><span className="row" style={{ justifyContent: "flex-end", gap: 6 }}>
-                  <button className="btn sm auto" onClick={() => onAction({ kind: "arrival", p })}>Приход</button>
+                  {/* arrival carries the purchase price and moves the average cost: owner/manager only (API returns 403 otherwise) */}
+                  {seesCosts && <button className="btn sm auto" onClick={() => onAction({ kind: "arrival", p })}>Приход</button>}
                   <button className="btn sm danger auto" onClick={() => onAction({ kind: "writeoff", p })}>Списать</button>
                 </span></td>
               </tr>
